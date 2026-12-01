@@ -1,3 +1,19 @@
+mod day01;
+mod generic;
+
 fn main() {
-    println!("Hello, world!");
+    let input = generic::read_input();
+
+    let mut day_string = String::new();
+    std::io::stdin()
+        .read_line(&mut day_string)
+        .ok()
+        .expect("Failed to read line");
+
+    let day: u8 = day_string.trim().parse().expect("Invalid day given");
+
+    match day {
+        1 => day01::solve(input),
+        _ => println!("Day not found"),
+    }
 }
