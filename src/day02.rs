@@ -1,20 +1,27 @@
-use std::{collections::HashMap, sync::LazyLock};
+use std::{cmp::Reverse, collections::HashMap, sync::LazyLock};
 
 pub fn solve(input: String) {
     let mut distance_cache: HashMap<(char, char), usize> = HashMap::new();
+    let mut chars: Vec<char> = input.chars().filter(|x| *x != '\n').collect();
 
-    let chars: Vec<char> = input.chars().filter(|x| *x != '\n').collect();
+    let task1 = calc_total_distance(&chars, &mut distance_cache);
+    println!("Task 1: {}", task1);
+    chars.sort_unstable_by_key(|&c| Reverse(distance('r', c, &mut distance_cache)));
+    let task2 = calc_total_distance(&chars, &mut distance_cache);
+    println!("Task 2: {}", task2);
+}
 
+fn calc_total_distance(chars: &Vec<char>, cache: &mut HashMap<(char, char), usize>) -> usize {
     let mut current = 'r';
 
     let mut res_distance: usize = 0;
 
     for i in 0..chars.len() {
-        res_distance += distance(current, *chars.get(i).unwrap(), &mut distance_cache);
+        res_distance += distance(current, *chars.get(i).unwrap(), cache);
         current = *chars.get(i).unwrap();
     }
 
-    println!("Task 1: {}", res_distance);
+    return res_distance;
 }
 
 const ORDER: [char; 6] = ['r', 'o', 'y', 'g', 'b', 'v'];
