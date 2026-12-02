@@ -1,4 +1,5 @@
 mod day01;
+mod day02;
 mod generic;
 
 fn main() {
@@ -14,6 +15,7 @@ fn main() {
 
     match day {
         1 => day01::solve(input),
+        2 => day02::solve(input),
         _ => println!("Day not found"),
     }
 }
