@@ -6,11 +6,16 @@ pub fn solve(input: String) {
         .collect();
 
     let mut total = 0;
-    for barcode in barcodes {
-        let n = shortest_find_solution_for_barcode(barcode);
+    for barcode in &barcodes {
+        let n = shortest_find_solution_for_barcode(barcode.clone());
         total += n;
     }
     println!("Task 1: {}", total);
+
+    println!(
+        "Task 2: {}",
+        shortest_find_solution_for_barcode(barcodes.join(""))
+    )
 }
 
 fn shortest_find_solution_for_barcode(code: String) -> usize {
