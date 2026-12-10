@@ -1,9 +1,113 @@
 use std::cmp::Reverse;
-use std::collections::BinaryHeap;
+use std::collections::{BinaryHeap, HashSet, VecDeque};
 
 pub fn solve(input: String) {
     let regions = parse_input(input);
     task1(regions.iter().cloned().collect());
+    task2(regions);
+}
+
+fn task2(regions: Vec<Region>) {
+    let mut total = 1;
+    for region in regions {
+        total *= solve_region2(&region);
+    }
+
+    println!("Task 2: {}", total);
+}
+
+fn solve_region2(region: &Region) -> usize {
+    let shelter = find_shelters(&region);
+    let mut robots = find_robots(&region);
+    robots.sort();
+
+    let mut queue = VecDeque::new();
+    queue.push_back((0, robots.clone()));
+    let mut seen = HashSet::new();
+    seen.insert(robots);
+
+    while let Some((steps, state)) = queue.pop_back() {
+        if is_every_robot_on_shelter(&state, &shelter) {
+            return steps;
+        }
+        for signal in Signal::ALL {
+            let next_state = apply_signal(region, &state, signal);
+            if !seen.contains(&next_state) {
+                seen.insert(next_state.clone());
+                queue.push_back((steps + 1, next_state));
+            }
+        }
+    }
+
+    unreachable!("This piece of code is unrechable")
+}
+
+enum Signal {
+    Up,
+    Down,
+    Left,
+    Right,
+}
+
+impl Signal {
+    const ALL: [Signal; 4] = [Signal::Down, Signal::Up, Signal::Left, Signal::Right];
+}
+
+fn apply_signal(
+    region: &Region,
+    robots: &Vec<(isize, isize)>,
+    signal: Signal,
+) -> Vec<(isize, isize)> {
+    let (dx, dy) = match signal {
+        Signal::Up => (-1, 0),
+        Signal::Down => (1, 0),
+        Signal::Left => (0, -1),
+        Signal::Right => (0, 1),
+    };
+
+    let mut order = robots.clone();
+    order.sort_by_key(|&(x, y)| Reverse(x * dx + y * dy)); // First robot shall go first
+
+    let mut occupied: HashSet<(isize, isize)> = robots.iter().copied().collect();
+    let mut result = Vec::with_capacity(robots.len());
+
+    for pos in order {
+        let cand = (pos.0 + dx, pos.1 + dy);
+        if passable(region, cand) && !occupied.contains(&cand) {
+            occupied.remove(&pos);
+            occupied.insert(cand);
+            result.push(cand);
+        } else {
+            result.push(pos);
+        }
+    }
+
+    result.sort();
+    result
+}
+
+fn passable(region: &Region, (x, y): (isize, isize)) -> bool {
+    if x < 0 || y < 0 {
+        return false;
+    }
+    match region.get(y as usize).and_then(|row| row.get(x as usize)) {
+        None | Some(TileType::Crystal) => false,
+        Some(_) => true,
+    }
+}
+
+fn is_every_robot_on_shelter(
+    state: &Vec<(isize, isize)>,
+    shelter: &HashSet<(isize, isize)>,
+) -> bool {
+    let mut set = HashSet::new();
+    for loc in state {
+        if shelter.contains(loc) && !set.contains(loc) {
+            set.insert(loc);
+        }
+    }
+
+    set.len() == shelter.len()
 }
 
 fn task1(regions: Vec<Region>) {
@@ -93,6 +197,19 @@ fn find_robots(region: &Region) -> Vec<(isize, isize)> {
             row.iter()
                 .enumerate()
                 .filter(|(_, tile)| **tile == TileType::Robot)
+                .map(move |(x, _)| (x as isize, y as isize))
+        })
+        .collect()
+}
+
+fn find_shelters(region: &Region) -> HashSet<(isize, isize)> {
+    region
+        .iter()
+        .enumerate()
+        .flat_map(|(y, row)| {
+            row.iter()
+                .enumerate()
+                .filter(|(_, tile)| **tile == TileType::Shelter)
                 .map(move |(x, _)| (x as isize, y as isize))
         })
         .collect()
