@@ -3,6 +3,10 @@ use std::collections::BinaryHeap;
 
 pub fn solve(input: String) {
     let regions = parse_input(input);
+    task1(regions.iter().cloned().collect());
+}
+
+fn task1(regions: Vec<Region>) {
     let mut total = 1;
     for region in regions {
         total *= solve_region(region);
@@ -94,7 +98,7 @@ fn find_robots(region: &Region) -> Vec<(isize, isize)> {
         .collect()
 }
 
-#[derive(PartialEq, Eq)]
+#[derive(PartialEq, Eq, Clone)]
 enum TileType {
     Robot,
     Crystal,
