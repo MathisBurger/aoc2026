@@ -1,5 +1,5 @@
 use std::cmp::Reverse;
-use std::collections::{BinaryHeap, HashSet, VecDeque};
+use std::collections::{BinaryHeap, HashMap, HashSet};
 
 pub fn solve(input: String) {
     let regions = parse_input(input);
@@ -21,20 +21,36 @@ fn solve_region2(region: &Region) -> usize {
     let mut robots = find_robots(&region);
     robots.sort();
 
-    let mut queue = VecDeque::new();
-    queue.push_back((0, robots.clone()));
-    let mut seen = HashSet::new();
-    seen.insert(robots);
+    // Lower bound for the remaining steps: the robot furthest away from a shelter.
+    let mut distance = HashMap::new();
+    let estimate = |state: &Vec<(isize, isize)>, distance: &mut HashMap<(isize, isize), usize>| {
+        state
+            .iter()
+            .map(|&robot| {
+                *distance
+                    .entry(robot)
+                    .or_insert_with(|| shortest_path_to_shelter(region, robot).unwrap().0)
+            })
+            .max()
+            .unwrap_or(0)
+    };
 
-    while let Some((steps, state)) = queue.pop_back() {
+    let mut queue = BinaryHeap::new();
+    queue.push(Reverse((estimate(&robots, &mut distance), 0, robots)));
+    let mut seen = HashSet::new();
+
+    while let Some(Reverse((_, steps, state))) = queue.pop() {
+        if !seen.insert(state.clone()) {
+            continue;
+        }
         if is_every_robot_on_shelter(&state, &shelter) {
             return steps;
         }
         for signal in Signal::ALL {
             let next_state = apply_signal(region, &state, signal);
             if !seen.contains(&next_state) {
-                seen.insert(next_state.clone());
-                queue.push_back((steps + 1, next_state));
+                let priority = steps + 1 + estimate(&next_state, &mut distance);
+                queue.push(Reverse((priority, steps + 1, next_state)));
             }
         }
     }
