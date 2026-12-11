@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::HashMap;
 
 pub fn solve(input: String) {
     let instructions = parse_instructions(input);
@@ -17,50 +17,39 @@ fn task1(instructions: &Vec<(Option<CmpOp>, Op)>) {
 }
 
 fn task2(instructions: &Vec<(Option<CmpOp>, Op)>) {
-    let starts = find_start_values(instructions, 2026);
-    println!("Task 2: {}", starts.len());
+    println!("Task 2: {}", count_start_values(instructions, 2026));
 }
 
-fn find_start_values(instructions: &Vec<(Option<CmpOp>, Op)>, target: isize) -> HashSet<isize> {
-    let mut frontier: HashSet<isize> = HashSet::from([target]);
+fn count_start_values(instructions: &Vec<(Option<CmpOp>, Op)>, target: isize) -> usize {
+    let mut intervals = HashMap::from([((isize::MIN / 4, isize::MAX / 4), 1)]);
 
-    for instruction in instructions.iter().rev() {
-        let mut next = HashSet::new();
-        for &val in &frontier {
-            next.extend(predecessors(*instruction, val));
-        }
-        frontier = next;
-        if frontier.is_empty() {
-            break;
-        }
-    }
-    frontier
-}
-
-fn predecessors(instruction: (Option<CmpOp>, Op), val: isize) -> Vec<isize> {
-    let inverted = invert_op(instruction.1, val);
-    match instruction.0 {
-        None => vec![inverted],
-        Some(cmp) => {
-            let mut res = Vec::with_capacity(2);
-            if !evaluate_cmp(cmp, val) {
-                res.push(val);
+    for &(cmp, op) in instructions {
+        let mut next = HashMap::new();
+        for ((lo, hi), count) in intervals {
+            let (apply, keep) = match cmp {
+                None => ((lo, hi), (1, 0)),
+                Some(CmpOp::Gt(t)) => ((lo.max(t + 1), hi), (lo, hi.min(t))),
+                Some(CmpOp::Lt(t)) => ((lo, hi.min(t - 1)), (lo.max(t), hi)),
+            };
+            if keep.0 <= keep.1 {
+                *next.entry(keep).or_insert(0) += count;
             }
-            if evaluate_cmp(cmp, inverted) {
-                res.push(inverted);
+            if apply.0 <= apply.1 {
+                let moved = match op {
+                    Op::Add(v) => (apply.0 + v, apply.1 + v),
+                    Op::Sub(v) => (v - apply.1, v - apply.0),
+                };
+                *next.entry(moved).or_insert(0) += count;
             }
-            res
         }
+        intervals = next;
     }
-}
 
-fn invert_op(op: Op, val: isize) -> isize {
-    match op {
-        // acc + v = val  =>  acc = val - v
-        Op::Add(v) => val - v,
-        // v - acc = val  =>  acc = v - val
-        Op::Sub(v) => v - val,
-    }
+    intervals
+        .iter()
+        .filter(|&(&(lo, hi), _)| lo <= target && target <= hi)
+        .map(|(_, count)| count)
+        .sum()
 }
 
 fn apply_instruction(instruction: (Option<CmpOp>, Op), acc_val: isize) -> isize {
