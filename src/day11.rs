@@ -1,10 +1,14 @@
 pub fn solve(input: String) {
     let instructions = parse_instructions(input);
 
+    task1(&instructions);
+}
+
+fn task1(instructions: &Vec<(Option<CmpOp>, Op)>) {
     let mut task1_res = 2026;
 
     for instruction in instructions {
-        task1_res = apply_instruction(instruction, task1_res);
+        task1_res = apply_instruction(instruction.clone(), task1_res);
     }
     println!("Task 1: {}", task1_res);
 }
@@ -70,11 +74,13 @@ fn parse_acc_instr(instruction: &str) -> Op {
     }
 }
 
+#[derive(Clone, Copy)]
 enum Op {
     Add(isize),
     Sub(isize),
 }
 
+#[derive(Clone, Copy)]
 enum CmpOp {
     Lt(isize),
     Gt(isize),
