@@ -1,7 +1,10 @@
+use std::collections::HashSet;
+
 pub fn solve(input: String) {
     let instructions = parse_instructions(input);
 
     task1(&instructions);
+    task2(&instructions);
 }
 
 fn task1(instructions: &Vec<(Option<CmpOp>, Op)>) {
@@ -11,6 +14,53 @@ fn task1(instructions: &Vec<(Option<CmpOp>, Op)>) {
         task1_res = apply_instruction(instruction.clone(), task1_res);
     }
     println!("Task 1: {}", task1_res);
+}
+
+fn task2(instructions: &Vec<(Option<CmpOp>, Op)>) {
+    let starts = find_start_values(instructions, 2026);
+    println!("Task 2: {}", starts.len());
+}
+
+fn find_start_values(instructions: &Vec<(Option<CmpOp>, Op)>, target: isize) -> HashSet<isize> {
+    let mut frontier: HashSet<isize> = HashSet::from([target]);
+
+    for instruction in instructions.iter().rev() {
+        let mut next = HashSet::new();
+        for &val in &frontier {
+            next.extend(predecessors(*instruction, val));
+        }
+        frontier = next;
+        if frontier.is_empty() {
+            break;
+        }
+    }
+    frontier
+}
+
+fn predecessors(instruction: (Option<CmpOp>, Op), val: isize) -> Vec<isize> {
+    let inverted = invert_op(instruction.1, val);
+    match instruction.0 {
+        None => vec![inverted],
+        Some(cmp) => {
+            let mut res = Vec::with_capacity(2);
+            if !evaluate_cmp(cmp, val) {
+                res.push(val);
+            }
+            if evaluate_cmp(cmp, inverted) {
+                res.push(inverted);
+            }
+            res
+        }
+    }
+}
+
+fn invert_op(op: Op, val: isize) -> isize {
+    match op {
+        // acc + v = val  =>  acc = val - v
+        Op::Add(v) => val - v,
+        // v - acc = val  =>  acc = v - val
+        Op::Sub(v) => v - val,
+    }
 }
 
 fn apply_instruction(instruction: (Option<CmpOp>, Op), acc_val: isize) -> isize {
